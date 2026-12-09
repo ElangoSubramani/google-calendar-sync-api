@@ -89,6 +89,7 @@ Check the connection with `GET /auth/google/status`.
 | ReDoc | http://localhost:8000/redoc |
 | Bruno collection | `bruno/google-calendar-sync` (Local / Docker / Ngrok environments) |
 | Tests | `uv run pytest -q` |
+| Lint / format | `uv run ruff check . && uv run ruff format .` |
 
 ---
 
