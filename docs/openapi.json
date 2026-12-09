@@ -1,0 +1,1324 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Google Calendar Sync API",
+        "description": "Event management with automatic two-way synchronization between Google Calendar and PostgreSQL.\n\n1. Open `/auth/google/login` in a browser to connect a Google account (OAuth 2.0).\n2. Use the `/events` endpoints. Changes made directly in Google Calendar arrive via push notifications.",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/events": {
+            "post": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Create Event",
+                "description": "Create a normal or recurring event in PostgreSQL and Google Calendar.\n\nIf Google is temporarily unavailable the event is still stored with\n`sync_status=pending_create` and pushed automatically by the retry worker.",
+                "operationId": "create_event_events_post",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EventCreateRequest"
+                            },
+                            "examples": {
+                                "single": {
+                                    "summary": "Single (non-recurring) event",
+                                    "value": {
+                                        "title": "Sprint planning",
+                                        "description": "Plan the next sprint",
+                                        "start_time": "2026-12-15T10:00:00",
+                                        "end_time": "2026-12-15T11:00:00",
+                                        "timezone": "Asia/Kolkata",
+                                        "location": "Meeting room 1"
+                                    }
+                                },
+                                "daily_count": {
+                                    "summary": "Daily, 10 occurrences",
+                                    "value": {
+                                        "title": "Daily standup",
+                                        "description": "Plan the next sprint",
+                                        "start_time": "2026-12-15T10:00:00",
+                                        "end_time": "2026-12-15T11:00:00",
+                                        "timezone": "Asia/Kolkata",
+                                        "location": "Meeting room 1",
+                                        "recurrence": {
+                                            "frequency": "DAILY",
+                                            "interval": 1,
+                                            "count": 10
+                                        }
+                                    }
+                                },
+                                "weekly_interval_end_date": {
+                                    "summary": "Every 2 weeks until an end date (custom interval)",
+                                    "value": {
+                                        "title": "Bi-weekly review",
+                                        "description": "Plan the next sprint",
+                                        "start_time": "2026-12-15T10:00:00",
+                                        "end_time": "2026-12-15T11:00:00",
+                                        "timezone": "Asia/Kolkata",
+                                        "location": "Meeting room 1",
+                                        "recurrence": {
+                                            "frequency": "WEEKLY",
+                                            "interval": 2,
+                                            "end_date": "2027-03-31"
+                                        }
+                                    }
+                                },
+                                "monthly_count": {
+                                    "summary": "Monthly, 6 occurrences",
+                                    "value": {
+                                        "title": "Monthly report",
+                                        "description": "Plan the next sprint",
+                                        "start_time": "2026-12-15T10:00:00",
+                                        "end_time": "2026-12-15T11:00:00",
+                                        "timezone": "Asia/Kolkata",
+                                        "location": "Meeting room 1",
+                                        "recurrence": {
+                                            "frequency": "MONTHLY",
+                                            "interval": 1,
+                                            "count": 6
+                                        }
+                                    }
+                                },
+                                "every_3_days_forever": {
+                                    "summary": "Every 3 days, no end",
+                                    "value": {
+                                        "title": "Water the plants",
+                                        "description": "Plan the next sprint",
+                                        "start_time": "2026-12-15T10:00:00",
+                                        "end_time": "2026-12-15T11:00:00",
+                                        "timezone": "Asia/Kolkata",
+                                        "location": "Meeting room 1",
+                                        "recurrence": {
+                                            "frequency": "DAILY",
+                                            "interval": 3
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Google account connected / access revoked"
+                    },
+                    "404": {
+                        "description": "Event not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "502": {
+                        "description": "Google Calendar rejected the request"
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "List Events",
+                "description": "Retrieve all events (paginated, with optional filters).",
+                "operationId": "list_events_events_get",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1,
+                            "title": "Page"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 100,
+                            "minimum": 1,
+                            "default": 20,
+                            "title": "Per Page"
+                        }
+                    },
+                    {
+                        "name": "start_from",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "date-time"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Start From"
+                        }
+                    },
+                    {
+                        "name": "start_to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "date-time"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Start To"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Search"
+                        }
+                    },
+                    {
+                        "name": "recurring",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "boolean"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Recurring"
+                        }
+                    },
+                    {
+                        "name": "include_deleted",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false,
+                            "title": "Include Deleted"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Google account connected / access revoked"
+                    },
+                    "404": {
+                        "description": "Event not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "502": {
+                        "description": "Google Calendar rejected the request"
+                    }
+                }
+            }
+        },
+        "/events/{event_id}": {
+            "get": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Get Event",
+                "description": "Retrieve a specific event by its local id.",
+                "operationId": "get_event_events__event_id__get",
+                "parameters": [
+                    {
+                        "name": "event_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Event Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Google account connected / access revoked"
+                    },
+                    "404": {
+                        "description": "Event not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "502": {
+                        "description": "Google Calendar rejected the request"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Update Event",
+                "description": "Update an event. For a recurring event this updates the whole series.",
+                "operationId": "update_event_events__event_id__patch",
+                "parameters": [
+                    {
+                        "name": "event_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Event Id"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/EventUpdateRequest"
+                            },
+                            "examples": {
+                                "rename_move": {
+                                    "summary": "Change title and time",
+                                    "value": {
+                                        "title": "Sprint planning (moved)",
+                                        "start_time": "2026-12-15T14:00:00",
+                                        "end_time": "2026-12-15T15:00:00"
+                                    }
+                                },
+                                "change_series_rule": {
+                                    "summary": "Change the whole series to weekly, 8 occurrences",
+                                    "value": {
+                                        "recurrence": {
+                                            "frequency": "WEEKLY",
+                                            "interval": 1,
+                                            "count": 8
+                                        }
+                                    }
+                                },
+                                "remove_recurrence": {
+                                    "summary": "Turn a series into a single event",
+                                    "value": {}
+                                },
+                                "clear_location": {
+                                    "summary": "Clear an optional field",
+                                    "value": {}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No Google account connected / access revoked"
+                    },
+                    "404": {
+                        "description": "Event not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "502": {
+                        "description": "Google Calendar rejected the request"
+                    },
+                    "409": {
+                        "description": "Deleted in Google"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Events"
+                ],
+                "summary": "Delete Event",
+                "description": "Delete an event. For a recurring event this deletes the whole series.",
+                "operationId": "delete_event_events__event_id__delete",
+                "parameters": [
+                    {
+                        "name": "event_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "title": "Event Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Successful Response"
+                    },
+                    "401": {
+                        "description": "No Google account connected / access revoked"
+                    },
+                    "404": {
+                        "description": "Event not found"
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    },
+                    "502": {
+                        "description": "Google Calendar rejected the request"
+                    }
+                }
+            }
+        },
+        "/auth/google/login": {
+            "get": {
+                "tags": [
+                    "Google OAuth 2.0"
+                ],
+                "summary": "Google Login",
+                "description": "Start Google OAuth 2.0.\n\n- Browser: redirects to the Google consent screen.\n- `?response_mode=json`: returns the consent URL so an API client can open it in a browser.",
+                "operationId": "google_login_auth_google_login_get",
+                "parameters": [
+                    {
+                        "name": "response_mode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(redirect|json)$",
+                            "description": "`redirect` (browser) or `json` (API clients such as Bruno/Postman).",
+                            "default": "redirect",
+                            "title": "Response Mode"
+                        },
+                        "description": "`redirect` (browser) or `json` (API clients such as Bruno/Postman)."
+                    }
+                ],
+                "responses": {
+                    "307": {
+                        "description": "Redirect to Google",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoogleLoginUrlResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/google/status": {
+            "get": {
+                "tags": [
+                    "Google OAuth 2.0"
+                ],
+                "summary": "Google Status",
+                "description": "Which Google account is connected, and the state of the webhook channel and sync.",
+                "operationId": "google_status_auth_google_status_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoogleConnectionStatus"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/google/callback": {
+            "get": {
+                "tags": [
+                    "Google OAuth 2.0"
+                ],
+                "summary": "Google Callback",
+                "description": "OAuth redirect target. Stores the tokens, starts the webhook channel and the initial full sync.",
+                "operationId": "google_callback_auth_google_callback_get",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Code"
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "State"
+                        }
+                    },
+                    {
+                        "name": "error",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Error"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoogleAccountResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/webhooks/google-calendar": {
+            "post": {
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Google Calendar Notification",
+                "description": "Google Calendar push notification receiver (called by Google, not by users).\n\nResponds immediately; the incremental sync runs in the background.",
+                "operationId": "google_calendar_notification_webhooks_google_calendar_post",
+                "parameters": [
+                    {
+                        "name": "x-goog-channel-id",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "X-Goog-Channel-Id"
+                        }
+                    },
+                    {
+                        "name": "x-goog-resource-state",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "title": "X-Goog-Resource-State"
+                        }
+                    },
+                    {
+                        "name": "x-goog-channel-token",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "X-Goog-Channel-Token"
+                        }
+                    },
+                    {
+                        "name": "x-goog-resource-id",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "X-Goog-Resource-Id"
+                        }
+                    },
+                    {
+                        "name": "x-goog-message-number",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "X-Goog-Message-Number"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "EventCreateRequest": {
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 1024,
+                        "minLength": 1,
+                        "title": "Title",
+                        "examples": [
+                            "Sprint planning"
+                        ]
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 8192
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description",
+                        "examples": [
+                            "Plan the next sprint"
+                        ]
+                    },
+                    "start_time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Start Time",
+                        "description": "Start date & time. A naive value is interpreted in `timezone`.",
+                        "examples": [
+                            "2026-12-15T10:00:00"
+                        ]
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "End Time",
+                        "description": "End date & time.",
+                        "examples": [
+                            "2026-12-15T11:00:00"
+                        ]
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "title": "Timezone",
+                        "description": "IANA time zone.",
+                        "examples": [
+                            "Asia/Kolkata"
+                        ]
+                    },
+                    "location": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 1024
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Location",
+                        "examples": [
+                            "Meeting room 1"
+                        ]
+                    },
+                    "recurrence": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RecurrenceConfig"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                    "title",
+                    "start_time",
+                    "end_time",
+                    "timezone"
+                ],
+                "title": "EventCreateRequest"
+            },
+            "EventListResponse": {
+                "properties": {
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/EventResponse"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    },
+                    "total": {
+                        "type": "integer",
+                        "title": "Total"
+                    },
+                    "page": {
+                        "type": "integer",
+                        "title": "Page"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "title": "Per Page"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "per_page"
+                ],
+                "title": "EventListResponse"
+            },
+            "EventResponse": {
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Id"
+                    },
+                    "google_event_id": {
+                        "type": "string",
+                        "title": "Google Event Id"
+                    },
+                    "title": {
+                        "type": "string",
+                        "title": "Title"
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description"
+                    },
+                    "start_time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Start Time"
+                    },
+                    "end_time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "End Time"
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "title": "Timezone"
+                    },
+                    "location": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Location"
+                    },
+                    "is_all_day": {
+                        "type": "boolean",
+                        "title": "Is All Day"
+                    },
+                    "recurrence": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RecurrenceConfig"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "recurrence_rules": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Recurrence Rules",
+                        "description": "Raw RFC 5545 lines as stored in Google."
+                    },
+                    "recurring_event_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Recurring Event Id",
+                        "description": "Set for a single modified occurrence of a series."
+                    },
+                    "status": {
+                        "type": "string",
+                        "title": "Status"
+                    },
+                    "source": {
+                        "type": "string",
+                        "title": "Source"
+                    },
+                    "sync_status": {
+                        "type": "string",
+                        "title": "Sync Status"
+                    },
+                    "last_sync_error": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Sync Error"
+                    },
+                    "is_deleted": {
+                        "type": "boolean",
+                        "title": "Is Deleted"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Updated At"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "google_event_id",
+                    "title",
+                    "description",
+                    "start_time",
+                    "end_time",
+                    "timezone",
+                    "location",
+                    "is_all_day",
+                    "recurrence",
+                    "status",
+                    "source",
+                    "sync_status",
+                    "last_sync_error",
+                    "is_deleted",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "EventResponse"
+            },
+            "EventUpdateRequest": {
+                "properties": {
+                    "title": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 1024,
+                                "minLength": 1
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Title"
+                    },
+                    "description": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 8192
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Description"
+                    },
+                    "start_time": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Start Time"
+                    },
+                    "end_time": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "End Time"
+                    },
+                    "timezone": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Timezone"
+                    },
+                    "location": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 1024
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Location"
+                    },
+                    "recurrence": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RecurrenceConfig"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "title": "EventUpdateRequest",
+                "description": "PATCH body: only the provided fields change. `recurrence: null` removes recurrence."
+            },
+            "Frequency": {
+                "type": "string",
+                "enum": [
+                    "DAILY",
+                    "WEEKLY",
+                    "MONTHLY"
+                ],
+                "title": "Frequency"
+            },
+            "GoogleAccountResponse": {
+                "properties": {
+                    "account_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "title": "Account Id"
+                    },
+                    "email": {
+                        "type": "string",
+                        "title": "Email"
+                    },
+                    "calendar_id": {
+                        "type": "string",
+                        "title": "Calendar Id"
+                    },
+                    "webhook_enabled": {
+                        "type": "boolean",
+                        "title": "Webhook Enabled"
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "account_id",
+                    "email",
+                    "calendar_id",
+                    "webhook_enabled",
+                    "message"
+                ],
+                "title": "GoogleAccountResponse"
+            },
+            "GoogleConnectionStatus": {
+                "properties": {
+                    "connected": {
+                        "type": "boolean",
+                        "title": "Connected"
+                    },
+                    "email": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Email"
+                    },
+                    "calendar_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Calendar Id"
+                    },
+                    "access_token_expires_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Access Token Expires At"
+                    },
+                    "webhook_active": {
+                        "type": "boolean",
+                        "title": "Webhook Active",
+                        "default": false
+                    },
+                    "webhook_expires_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Webhook Expires At"
+                    },
+                    "last_full_sync_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Full Sync At"
+                    },
+                    "last_incremental_sync_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Incremental Sync At"
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "connected",
+                    "message"
+                ],
+                "title": "GoogleConnectionStatus"
+            },
+            "GoogleLoginUrlResponse": {
+                "properties": {
+                    "authorization_url": {
+                        "type": "string",
+                        "title": "Authorization Url"
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "authorization_url",
+                    "message"
+                ],
+                "title": "GoogleLoginUrlResponse"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "RecurrenceConfig": {
+                "properties": {
+                    "frequency": {
+                        "$ref": "#/components/schemas/Frequency",
+                        "description": "How often it repeats: `DAILY`, `WEEKLY` or `MONTHLY`.",
+                        "examples": [
+                            "WEEKLY"
+                        ]
+                    },
+                    "interval": {
+                        "type": "integer",
+                        "maximum": 999.0,
+                        "minimum": 1.0,
+                        "title": "Interval",
+                        "description": "Custom repetition interval: every N days/weeks/months (1 = every time).",
+                        "default": 1,
+                        "examples": [
+                            2
+                        ]
+                    },
+                    "end_date": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "End Date",
+                        "description": "Recurrence end date (inclusive, in the event time zone). Cannot be combined with `count`.",
+                        "examples": [
+                            "2027-03-31"
+                        ]
+                    },
+                    "count": {
+                        "anyOf": [
+                            {
+                                "type": "integer",
+                                "maximum": 1000.0,
+                                "minimum": 1.0
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Count",
+                        "description": "Fixed number of occurrences. Cannot be combined with `end_date`.",
+                        "examples": [
+                            10
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                    "frequency"
+                ],
+                "title": "RecurrenceConfig",
+                "description": "Recurrence configuration.\n\n- frequency: DAILY / WEEKLY / MONTHLY\n- interval:  custom repetition interval (every N days/weeks/months)\n- end_date:  recurrence end date (inclusive)            } at most one\n- count:     fixed number of occurrences                }"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            }
+        }
+    }
+}
