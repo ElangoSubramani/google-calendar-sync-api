@@ -76,6 +76,8 @@ PUBLIC_BASE_URL=https://xxxx.ngrok-free.app
 
 Restart the API after changing `PUBLIC_BASE_URL`. If ngrok gives you a new URL, update `.env` and restart. On startup the channel is re-registered at the new address.
 
+Step-by-step guide (install, free static domain, verification, troubleshooting): [ngrok-setup.md](ngrok-setup.md).
+
 ## 5. Connect a Google account
 
 From a **browser**, open `http://localhost:8000/auth/google/login`. Or from Bruno, run **01 Auth → Google Login**, which opens the browser.

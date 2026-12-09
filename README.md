@@ -14,7 +14,8 @@ A FastAPI backend that manages calendar events and keeps **Google Calendar** and
 
 | Document | Contents |
 |---|---|
-| [docs/google-oauth-setup.md](docs/google-oauth-setup.md) | Google Cloud project, OAuth consent screen, client ID, test users vs. publishing, ngrok, troubleshooting |
+| [docs/google-oauth-setup.md](docs/google-oauth-setup.md) | Google Cloud project, OAuth consent screen, client ID, test users vs. publishing, troubleshooting |
+| [docs/ngrok-setup.md](docs/ngrok-setup.md) | Exposing the local API over HTTPS with ngrok so Google webhooks reach it (install, static domain, verify, troubleshooting) |
 | [docs/architecture.md](docs/architecture.md) | Layers, components, request lifecycle, async design, error handling, logging |
 | [docs/database.md](docs/database.md) | Database schema (ER diagram), SQLAlchemy models, keys and indexes, Alembic configuration and migrations |
 | [docs/synchronization.md](docs/synchronization.md) | Sync mechanism in both directions, loop and duplicate prevention, retry, **expected delay** |
@@ -43,8 +44,10 @@ cd ..
 
 ### 2. Expose the API over HTTPS (for Google push notifications)
 ```bash
-ngrok http 8000             # copy the https://… URL
+ngrok config add-authtoken <YOUR_AUTHTOKEN>             # once
+ngrok http 8000 --url=https://your-name.ngrok-free.app  # or just: ngrok http 8000
 ```
+Full guide: [docs/ngrok-setup.md](docs/ngrok-setup.md). Without a public HTTPS URL, everything works except Google → DB sync, which then runs only at startup.
 
 ### 3. Configure
 ```bash
