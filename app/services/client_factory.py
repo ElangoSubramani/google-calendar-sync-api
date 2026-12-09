@@ -2,6 +2,7 @@
 
 Kept as a swappable module-level factory so tests can plug in a fake Google Calendar.
 """
+
 import uuid
 from collections.abc import Callable
 from functools import partial

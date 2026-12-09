@@ -1,4 +1,5 @@
 """REST API -> PostgreSQL + Google Calendar."""
+
 from sqlalchemy import func, select
 
 from app.db_layer import SqlContext
@@ -43,8 +44,15 @@ async def test_create_recurring_event_is_one_series_in_google(client, fake_googl
 
 async def test_get_and_list_events_with_pagination(client):
     for i in range(3):
-        await client.post("/events", json={**EVENT, "title": f"Event {i}", "start_time": f"2026-12-1{i}T10:00:00",
-                                           "end_time": f"2026-12-1{i}T11:00:00"})
+        await client.post(
+            "/events",
+            json={
+                **EVENT,
+                "title": f"Event {i}",
+                "start_time": f"2026-12-1{i}T10:00:00",
+                "end_time": f"2026-12-1{i}T11:00:00",
+            },
+        )
     page = (await client.get("/events", params={"page": 1, "per_page": 2})).json()
     assert page["total"] == 3 and len(page["items"]) == 2
     assert [e["title"] for e in page["items"]] == ["Event 0", "Event 1"]
@@ -95,6 +103,7 @@ async def test_validation_errors(client):
 
 async def test_requires_connected_google_account(fake_google, clean_tables):
     import httpx
+
     from main import app
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:

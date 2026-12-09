@@ -4,6 +4,7 @@
 - Retries transient failures (network errors, 429, 5xx, rate-limit 403) with exponential backoff.
 - On 401 refreshes the OAuth access token once and replays the request (token expiration).
 """
+
 import asyncio
 import logging
 import random
@@ -12,10 +13,14 @@ from urllib.parse import quote
 
 import httpx
 
-from config import settings
 from app.lib.custom_exceptions import (
-    GoogleAlreadyExistsError, GoogleApiError, GoogleNotFoundError, GoogleUnavailableError, SyncTokenExpiredError,
+    GoogleAlreadyExistsError,
+    GoogleApiError,
+    GoogleNotFoundError,
+    GoogleUnavailableError,
+    SyncTokenExpiredError,
 )
+from config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -41,14 +46,19 @@ class GoogleCalendarClient:
         self._http = http
         self._get_token = token_getter
 
-    async def _request(self, method: str, path: str, *, params: dict | None = None, json: dict | None = None) -> httpx.Response:
+    async def _request(
+        self, method: str, path: str, *, params: dict | None = None, json: dict | None = None
+    ) -> httpx.Response:
         attempt = 0
         force_refresh = False
         while True:
             token = await self._get_token(force_refresh)
             try:
                 response = await self._http.request(
-                    method, f"{BASE_URL}{path}", params=params, json=json,
+                    method,
+                    f"{BASE_URL}{path}",
+                    params=params,
+                    json=json,
                     headers={"Authorization": f"Bearer {token}"},
                 )
             except httpx.TransportError as ex:
@@ -121,7 +131,9 @@ class GoogleCalendarClient:
             return
         self._raise_for_error(response)
 
-    async def list_events(self, calendar_id: str, *, sync_token: str | None = None, page_token: str | None = None) -> dict:
+    async def list_events(
+        self, calendar_id: str, *, sync_token: str | None = None, page_token: str | None = None
+    ) -> dict:
         """One page of events. With `sync_token` only changes since that token are returned.
 
         singleEvents=false -> recurring series are returned as ONE master event
@@ -139,9 +151,14 @@ class GoogleCalendarClient:
         return response.json()
 
     # ----- Push notification channels -----
-    async def watch_events(self, calendar_id: str, *, channel_id: str, address: str, token: str, ttl_seconds: int) -> dict:
+    async def watch_events(
+        self, calendar_id: str, *, channel_id: str, address: str, token: str, ttl_seconds: int
+    ) -> dict:
         body = {
-            "id": channel_id, "type": "web_hook", "address": address, "token": token,
+            "id": channel_id,
+            "type": "web_hook",
+            "address": address,
+            "token": token,
             "params": {"ttl": str(ttl_seconds)},
         }
         response = await self._request("POST", f"/calendars/{self._cal(calendar_id)}/events/watch", json=body)

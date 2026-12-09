@@ -4,7 +4,8 @@ Example: {"frequency": "WEEKLY", "interval": 2, "count": 5}
       -> ["RRULE:FREQ=WEEKLY;INTERVAL=2;COUNT=5"]
 Google then stores ONE recurring event (a real series), not separate events.
 """
-from datetime import date, datetime, time, timezone
+
+from datetime import UTC, date, datetime, time
 
 from app.lib.datetime_utils import get_zone
 
@@ -23,7 +24,7 @@ def build_rrule(config: dict, tz_name: str) -> list[str]:
             end_date = date.fromisoformat(end_date)
         # UNTIL must be UTC for timed events. Use the last second of end_date in the event time zone.
         local_end = datetime.combine(end_date, time(23, 59, 59), tzinfo=get_zone(tz_name))
-        parts.append(f"UNTIL={local_end.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}")
+        parts.append(f"UNTIL={local_end.astimezone(UTC):%Y%m%dT%H%M%SZ}")
     return ["RRULE:" + ";".join(parts)]
 
 
@@ -40,7 +41,7 @@ def parse_rrule(lines: list[str] | None, tz_name: str) -> dict | None:
         return None
 
     params = {}
-    for part in rrule[len("RRULE:"):].split(";"):
+    for part in rrule[len("RRULE:") :].split(";"):
         if "=" in part:
             key, value = part.split("=", 1)
             params[key.upper()] = value
@@ -70,6 +71,5 @@ def _until_to_local_date(value: str, tz_name: str) -> date:
         return datetime.strptime(value[:8], "%Y%m%d").date()
     moment = datetime.strptime(value.rstrip("Z"), "%Y%m%dT%H%M%S")
     if value.endswith("Z"):
-        moment = moment.replace(tzinfo=timezone.utc).astimezone(get_zone(tz_name))
+        moment = moment.replace(tzinfo=UTC).astimezone(get_zone(tz_name))
     return moment.date()
-

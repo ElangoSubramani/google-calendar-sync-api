@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel
 
@@ -20,11 +19,11 @@ class GoogleLoginUrlResponse(BaseModel):
 
 class GoogleConnectionStatus(BaseModel):
     connected: bool
-    email: Optional[str] = None
-    calendar_id: Optional[str] = None
-    access_token_expires_at: Optional[datetime] = None
+    email: str | None = None
+    calendar_id: str | None = None
+    access_token_expires_at: datetime | None = None
     webhook_active: bool = False
-    webhook_expires_at: Optional[datetime] = None
-    last_full_sync_at: Optional[datetime] = None
-    last_incremental_sync_at: Optional[datetime] = None
+    webhook_expires_at: datetime | None = None
+    last_full_sync_at: datetime | None = None
+    last_incremental_sync_at: datetime | None = None
     message: str

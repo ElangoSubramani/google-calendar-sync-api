@@ -1,13 +1,19 @@
 """Retry worker: pushes rows whose DB -> Google sync failed transiently."""
+
 import logging
 
-from config import settings
 from app.db_layer import EventRepo, SqlContext
-from app.lib.custom_exceptions import GoogleApiError, GoogleAuthRequiredError, GoogleNotFoundError, GoogleUnavailableError
+from app.lib.custom_exceptions import (
+    GoogleApiError,
+    GoogleAuthRequiredError,
+    GoogleNotFoundError,
+    GoogleUnavailableError,
+)
 from app.lib.datetime_utils import utc_now
 from app.models import EventStatus
 from app.services.client_factory import CalendarClientFactory
 from app.services.outbound_sync_service import OutboundSyncService
+from config import settings
 
 logger = logging.getLogger(__name__)
 

@@ -2,13 +2,14 @@
 
 Protects the callback against CSRF without needing server-side storage.
 """
+
 import hashlib
 import hmac
 import secrets
 import time
 
-from config import settings
 from app.lib.custom_exceptions import OAuthStateError
+from config import settings
 
 STATE_MAX_AGE_SECONDS = 600
 

@@ -1,4 +1,5 @@
 """Alembic: models and migrations stay in sync; upgrades are repeatable."""
+
 import asyncio
 
 from alembic import command
@@ -6,9 +7,9 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from config import settings
 from app.lib.migrations import alembic_config
 from app.models import Base
+from config import settings
 
 
 def test_models_match_migrations():

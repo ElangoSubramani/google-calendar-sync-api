@@ -7,6 +7,7 @@ Each write runs in ONE database transaction that also calls Google:
   3b. transient failure  -> keep PENDING_*, commit; the retry worker pushes it later
   3c. permanent failure  -> rollback (DB unchanged), return the error to the client
 """
+
 import logging
 import uuid
 
@@ -14,8 +15,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db_layer import EventRepo
 from app.lib.custom_exceptions import (
-    ConflictError, GoogleApiError, GoogleAuthRequiredError, GoogleNotFoundError, GoogleUnavailableError,
-    InvalidDataException, RecordNotFoundError,
+    ConflictError,
+    GoogleApiError,
+    GoogleAuthRequiredError,
+    GoogleNotFoundError,
+    GoogleUnavailableError,
+    InvalidDataException,
+    RecordNotFoundError,
 )
 from app.lib.datetime_utils import get_zone, localize, utc_now
 from app.lib.recurrence import build_rrule
@@ -123,13 +129,13 @@ class EventService:
 
         try:
             await self._push_and_commit(event)
-        except GoogleNotFoundError:
+        except GoogleNotFoundError as ex:
             # Deleted directly in Google while we were editing it: Google wins, keep DB consistent.
             # (The rollback expired loaded objects, so use the plain ids captured earlier.)
             event = await self.repo.get(event_id, account_id)
             event.is_deleted, event.deleted_at, event.status = True, utc_now(), EventStatus.CANCELLED
             await self.session.commit()
-            raise ConflictError("The event was deleted in Google Calendar; it has been marked as deleted.")
+            raise ConflictError("The event was deleted in Google Calendar; it has been marked as deleted.") from ex
 
         logger.info("Event %s updated (sync_status=%s)", event.id, event.sync_status.value)
         return event

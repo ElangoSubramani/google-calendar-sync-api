@@ -1,11 +1,12 @@
 """Google OAuth 2.0 (Authorization Code flow, offline access) over plain HTTPS."""
+
 import logging
 from urllib.parse import urlencode
 
 import httpx
 
-from config import settings
 from app.lib.custom_exceptions import GoogleAuthRequiredError, GoogleUnavailableError
+from config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -20,8 +21,8 @@ def build_authorization_url(state: str) -> str:
         "redirect_uri": settings.GOOGLE_REDIRECT_URI,
         "response_type": "code",
         "scope": " ".join(settings.google_scopes),
-        "access_type": "offline",   # ask for a refresh token
-        "prompt": "consent",        # always return a refresh token, even on re-consent
+        "access_type": "offline",  # ask for a refresh token
+        "prompt": "consent",  # always return a refresh token, even on re-consent
         "include_granted_scopes": "true",
         "state": state,
     }

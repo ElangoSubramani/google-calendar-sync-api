@@ -14,7 +14,11 @@ async def logging_middleware(request: Request, call_next):
     elapsed_ms = (time.perf_counter() - started) * 1000
     logger.info(
         "%s %s -> %s (%.1f ms) [req=%s]",
-        request.method, request.url.path, response.status_code, elapsed_ms, request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+        request_id,
     )
     response.headers["x-request-id"] = request_id
     return response

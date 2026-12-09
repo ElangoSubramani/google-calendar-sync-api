@@ -1,4 +1,5 @@
 """Translation between CalendarEvent rows and Google Calendar event resources."""
+
 from datetime import date, datetime, timedelta
 
 from app.lib.datetime_utils import parse_rfc3339, start_of_day

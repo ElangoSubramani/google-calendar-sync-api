@@ -1,4 +1,5 @@
 """Google OAuth 2.0: connect an account, store tokens encrypted, refresh expired access tokens."""
+
 import asyncio
 import logging
 import uuid
@@ -7,7 +8,6 @@ from datetime import timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import settings
 from app.db_layer import AccountRepo, SqlContext
 from app.lib import google_oauth
 from app.lib.crypto import decrypt, encrypt
@@ -16,6 +16,7 @@ from app.lib.datetime_utils import utc_now
 from app.lib.http_client import get_http_client
 from app.lib.oauth_state import create_state, verify_state
 from app.models import GoogleAccount
+from config import settings
 
 logger = logging.getLogger(__name__)
 

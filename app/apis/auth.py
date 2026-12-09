@@ -17,12 +17,16 @@ auth_router = APIRouter(tags=["Google OAuth 2.0"])
 
 
 @auth_router.get(
-    "/login", status_code=307,
+    "/login",
+    status_code=307,
     responses={307: {"description": "Redirect to Google"}, 200: {"model": GoogleLoginUrlResponse}},
 )
 async def google_login(
-    response_mode: str = Query("redirect", pattern="^(redirect|json)$",
-                               description="`redirect` (browser) or `json` (API clients such as Bruno/Postman)."),
+    response_mode: str = Query(
+        "redirect",
+        pattern="^(redirect|json)$",
+        description="`redirect` (browser) or `json` (API clients such as Bruno/Postman).",
+    ),
 ):
     """Start Google OAuth 2.0.
 
@@ -59,7 +63,9 @@ async def google_status(session: AsyncSession = Depends(get_db_session)):
 
 @auth_router.get("/callback", response_model=GoogleAccountResponse)
 async def google_callback(
-    code: str | None = None, state: str | None = None, error: str | None = None,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
     session: AsyncSession = Depends(get_db_session),
 ):
     """OAuth redirect target. Stores the tokens, starts the webhook channel and the initial full sync."""

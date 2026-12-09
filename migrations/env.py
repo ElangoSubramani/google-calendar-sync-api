@@ -6,8 +6,8 @@ from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from config import settings
 from app.models import Base  # noqa: F401  (imports every model -> autogenerate sees them)
+from config import settings
 
 config = context.config
 if config.config_file_name is not None and config.attributes.get("configure_logger", True):
@@ -20,8 +20,11 @@ MIGRATION_LOCK_ID = 7_423_001
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=settings.database_url, target_metadata=target_metadata, literal_binds=True,
-        dialect_opts={"paramstyle": "named"}, compare_type=True,
+        url=settings.database_url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+        compare_type=True,
     )
     with context.begin_transaction():
         context.run_migrations()

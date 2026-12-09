@@ -1,4 +1,5 @@
 """Google Calendar API failures, retry worker and conflict handling."""
+
 from datetime import timedelta
 
 from sqlalchemy import update
@@ -81,5 +82,7 @@ async def test_retry_backoff_schedules_future_attempt(client, fake_google):
     fake_google.fail_next = 100
     await client.post("/events", json=EVENT)
     async with SqlContext() as ctx:
-        await ctx.session.execute(update(CalendarEvent).values(next_retry_at=CalendarEvent.created_at + timedelta(days=1)))
+        await ctx.session.execute(
+            update(CalendarEvent).values(next_retry_at=CalendarEvent.created_at + timedelta(days=1))
+        )
     assert await retry_pending_events(get_client_factory()) == 0  # not due yet

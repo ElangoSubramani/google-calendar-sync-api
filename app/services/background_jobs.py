@@ -1,13 +1,14 @@
 """Long-running tasks started with the application (FastAPI lifespan)."""
+
 import asyncio
 import logging
 
-from config import settings
 from app.db_layer import AccountRepo, SqlContext
 from app.services.client_factory import get_client_factory
 from app.services.retry_service import retry_pending_events
 from app.services.sync_scheduler import sync_scheduler
 from app.services.webhook_channel_service import WebhookChannelService
+from config import settings
 
 logger = logging.getLogger(__name__)
 

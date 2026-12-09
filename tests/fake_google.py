@@ -3,12 +3,17 @@
 Implements the subset of GoogleCalendarClient we use, including incremental
 sync tokens, so the full two-way sync can be tested without network access.
 """
+
 import copy
 import itertools
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.lib.custom_exceptions import (
-    GoogleAlreadyExistsError, GoogleApiError, GoogleNotFoundError, GoogleUnavailableError, SyncTokenExpiredError,
+    GoogleAlreadyExistsError,
+    GoogleApiError,
+    GoogleNotFoundError,
+    GoogleUnavailableError,
+    SyncTokenExpiredError,
 )
 
 CALENDAR_TZ = "UTC"
@@ -20,8 +25,8 @@ class FakeGoogleCalendar:
         self.changed_at: dict[str, int] = {}
         self._clock = itertools.count(1)
         self._version = 0
-        self.fail_next = 0            # number of upcoming calls that raise GoogleUnavailableError
-        self.reject_next = False      # next write raises a permanent 400
+        self.fail_next = 0  # number of upcoming calls that raise GoogleUnavailableError
+        self.reject_next = False  # next write raises a permanent 400
         self.expired_tokens: set[str] = set()
         self.calls: list[str] = []
         self.channels: dict[str, dict] = {}
@@ -32,7 +37,7 @@ class FakeGoogleCalendar:
         self.changed_at[event_id] = self._version
         item = self.events[event_id]
         item["etag"] = f'"{self._version}"'
-        item["updated"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        item["updated"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
     def _maybe_fail(self, name: str, write: bool = False) -> None:
         self.calls.append(name)
@@ -99,7 +104,8 @@ class FakeGoogleCalendar:
             raise SyncTokenExpiredError("expired")
         since = int(sync_token) if sync_token else 0
         items = [
-            copy.deepcopy(item) for eid, item in self.events.items()
+            copy.deepcopy(item)
+            for eid, item in self.events.items()
             if self.changed_at[eid] > since and (sync_token or item["status"] != "cancelled")
         ]
         return {"items": items, "timeZone": CALENDAR_TZ, "nextSyncToken": str(self._version)}

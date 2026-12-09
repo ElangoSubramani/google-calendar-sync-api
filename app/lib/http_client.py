@@ -1,4 +1,5 @@
 """One shared async HTTP client for all Google calls (connection pooling)."""
+
 import httpx
 
 from config import settings

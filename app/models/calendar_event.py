@@ -2,7 +2,16 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, DateTime, Enum, ForeignKey, Index, Integer, String, Text, UniqueConstraint,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -14,8 +23,12 @@ from app.models.enum_model import EventSource, EventStatus, SyncStatus
 def _enum(enum_cls, name):
     # Stored as VARCHAR + CHECK constraint (no native PG enum) -> simpler migrations.
     return Enum(
-        enum_cls, name=name, native_enum=False, length=32,
-        values_callable=lambda e: [m.value for m in e], validate_strings=True,
+        enum_cls,
+        name=name,
+        native_enum=False,
+        length=32,
+        values_callable=lambda e: [m.value for m in e],
+        validate_strings=True,
     )
 
 
@@ -29,7 +42,9 @@ class CalendarEvent(BaseModel):
 
     __tablename__ = "calendar_events"
     __table_args__ = (
-        UniqueConstraint("account_id", "calendar_id", "google_event_id", name="uq_calendar_events_account_calendar_google_event"),
+        UniqueConstraint(
+            "account_id", "calendar_id", "google_event_id", name="uq_calendar_events_account_calendar_google_event"
+        ),
         Index("ix_calendar_events_account_start", "account_id", "start_at"),
         Index("ix_calendar_events_sync_retry", "sync_status", "next_retry_at"),
         CheckConstraint("end_at >= start_at", name="end_after_start"),

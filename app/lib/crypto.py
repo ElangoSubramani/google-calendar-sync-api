@@ -1,4 +1,5 @@
 """Symmetric encryption for OAuth tokens stored in the database (Fernet / AES-128-CBC + HMAC)."""
+
 from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken

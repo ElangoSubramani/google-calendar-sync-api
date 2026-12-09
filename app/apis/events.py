@@ -34,12 +34,19 @@ CREATE_EXAMPLES = {
     },
     "weekly_interval_end_date": {
         "summary": "Every 2 weeks until an end date (custom interval)",
-        "value": {**_BASE, "title": "Bi-weekly review",
-                  "recurrence": {"frequency": "WEEKLY", "interval": 2, "end_date": "2027-03-31"}},
+        "value": {
+            **_BASE,
+            "title": "Bi-weekly review",
+            "recurrence": {"frequency": "WEEKLY", "interval": 2, "end_date": "2027-03-31"},
+        },
     },
     "monthly_count": {
         "summary": "Monthly, 6 occurrences",
-        "value": {**_BASE, "title": "Monthly report", "recurrence": {"frequency": "MONTHLY", "interval": 1, "count": 6}},
+        "value": {
+            **_BASE,
+            "title": "Monthly report",
+            "recurrence": {"frequency": "MONTHLY", "interval": 1, "count": 6},
+        },
     },
     "every_3_days_forever": {
         "summary": "Every 3 days, no end",
@@ -49,7 +56,11 @@ CREATE_EXAMPLES = {
 UPDATE_EXAMPLES = {
     "rename_move": {
         "summary": "Change title and time",
-        "value": {"title": "Sprint planning (moved)", "start_time": "2026-12-15T14:00:00", "end_time": "2026-12-15T15:00:00"},
+        "value": {
+            "title": "Sprint planning (moved)",
+            "start_time": "2026-12-15T14:00:00",
+            "end_time": "2026-12-15T15:00:00",
+        },
     },
     "change_series_rule": {
         "summary": "Change the whole series to weekly, 8 occurrences",
@@ -67,7 +78,8 @@ def get_event_service(session: AsyncSession = Depends(get_db_session)) -> EventS
 @events_router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED, responses=ERRORS)
 async def create_event(
     request: EventCreateRequest = Body(..., openapi_examples=CREATE_EXAMPLES),
-    service: EventService = Depends(get_event_service)):
+    service: EventService = Depends(get_event_service),
+):
     """Create a normal or recurring event in PostgreSQL and Google Calendar.
 
     If Google is temporarily unavailable the event is still stored with
@@ -91,7 +103,9 @@ async def get_event(event_id: uuid.UUID, service: EventService = Depends(get_eve
     return EventResponse.from_model(await service.get_event(event_id))
 
 
-@events_router.patch("/{event_id}", response_model=EventResponse, responses={**ERRORS, 409: {"description": "Deleted in Google"}})
+@events_router.patch(
+    "/{event_id}", response_model=EventResponse, responses={**ERRORS, 409: {"description": "Deleted in Google"}}
+)
 async def update_event(
     event_id: uuid.UUID,
     request: EventUpdateRequest = Body(..., openapi_examples=UPDATE_EXAMPLES),

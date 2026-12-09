@@ -9,6 +9,7 @@ Idempotency / no duplicates:
     of changes we just pushed ourselves -> no sync loop)
   * rows with a pending local change are not overwritten (local change is pushed next)
 """
+
 import asyncio
 import logging
 import uuid
@@ -88,10 +89,14 @@ class InboundSyncService:
                 state.last_full_sync_at = now
             state.last_incremental_sync_at = now
 
-        logger.info("%s sync finished for account %s: %s", "Full" if full_sync else "Incremental", account_id, dict(stats))
+        logger.info(
+            "%s sync finished for account %s: %s", "Full" if full_sync else "Incremental", account_id, dict(stats)
+        )
         return stats
 
-    async def _apply_item(self, session: AsyncSession, item: dict, account_id, calendar_id: str, calendar_tz: str) -> str:
+    async def _apply_item(
+        self, session: AsyncSession, item: dict, account_id, calendar_id: str, calendar_tz: str
+    ) -> str:
         repo = EventRepo(session)
         existing = await repo.get_by_google_id(account_id, calendar_id, item["id"])
 
@@ -101,7 +106,8 @@ class InboundSyncService:
             if existing.google_etag and existing.google_etag == item.get("etag"):
                 return "unchanged"
             if (
-                existing.google_updated_at and item.get("updated")
+                existing.google_updated_at
+                and item.get("updated")
                 and parse_rfc3339(item["updated"]) < existing.google_updated_at
             ):
                 return "stale"

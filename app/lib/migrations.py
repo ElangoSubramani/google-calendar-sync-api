@@ -1,4 +1,5 @@
 """Apply Alembic migrations programmatically (used at application startup)."""
+
 import logging
 from pathlib import Path
 

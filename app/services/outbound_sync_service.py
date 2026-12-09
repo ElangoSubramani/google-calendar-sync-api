@@ -1,13 +1,14 @@
 """DB -> Google: apply the pending change of one CalendarEvent row to Google Calendar."""
+
 import logging
 from datetime import timedelta
 
-from config import settings
 from app.lib.custom_exceptions import GoogleAlreadyExistsError, GoogleNotFoundError
 from app.lib.datetime_utils import parse_rfc3339, utc_now
 from app.lib.google_calendar_client import GoogleCalendarClient
 from app.lib.google_event_mapper import to_google_body
 from app.models import CalendarEvent, EventStatus, SyncStatus
+from config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -73,5 +74,8 @@ class OutboundSyncService:
         event.last_sync_error = str(error)[:2000]
         logger.warning(
             "Sync of event %s to Google failed (attempt %s/%s): %s",
-            event.id, event.sync_attempts, settings.RETRY_MAX_ATTEMPTS, error,
+            event.id,
+            event.sync_attempts,
+            settings.RETRY_MAX_ATTEMPTS,
+            error,
         )

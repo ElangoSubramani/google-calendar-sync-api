@@ -28,9 +28,7 @@ class SyncStateRepo:
         return result.scalar_one()
 
     async def get_by_channel_id(self, channel_id: str) -> CalendarSyncState | None:
-        result = await self.session.execute(
-            select(CalendarSyncState).where(CalendarSyncState.channel_id == channel_id)
-        )
+        result = await self.session.execute(select(CalendarSyncState).where(CalendarSyncState.channel_id == channel_id))
         return result.scalar_one_or_none()
 
     async def channels_expiring_before(self, moment: datetime) -> list[CalendarSyncState]:

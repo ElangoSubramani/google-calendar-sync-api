@@ -5,17 +5,18 @@ notification carries no event data, only headers identifying the channel, so
 we verify the channel id + secret token and then run an incremental sync.
 Channels expire (max ~7 days) and are renewed automatically before expiry.
 """
+
 import hmac
 import logging
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from config import settings
 from app.db_layer import AccountRepo, SqlContext, SyncStateRepo
 from app.lib.custom_exceptions import AppException, ForbiddenError, RecordNotFoundError
 from app.lib.datetime_utils import utc_now
 from app.services.client_factory import CalendarClientFactory
+from config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +41,7 @@ class WebhookChannelService:
             if account is None or not account.is_active:
                 return False
             state = await SyncStateRepo(ctx.session).get_or_create(account.id, account.calendar_id)
-            if (
-                not force and state.channel_id and state.channel_expires_at
-                and state.channel_expires_at > renew_before
-            ):
+            if not force and state.channel_id and state.channel_expires_at and state.channel_expires_at > renew_before:
                 return True
             calendar_id = account.calendar_id
             old_channel = (state.channel_id, state.channel_resource_id)
@@ -51,11 +49,14 @@ class WebhookChannelService:
         client = self.client_factory(account_id)
         channel_id, channel_token = str(uuid.uuid4()), secrets.token_urlsafe(32)
         response = await client.watch_events(
-            calendar_id, channel_id=channel_id, address=address, token=channel_token,
+            calendar_id,
+            channel_id=channel_id,
+            address=address,
+            token=channel_token,
             ttl_seconds=settings.WEBHOOK_CHANNEL_TTL_SECONDS,
         )
         expires_at = (
-            datetime.fromtimestamp(int(response["expiration"]) / 1000, tz=timezone.utc)
+            datetime.fromtimestamp(int(response["expiration"]) / 1000, tz=UTC)
             if response.get("expiration")
             else utc_now() + timedelta(seconds=settings.WEBHOOK_CHANNEL_TTL_SECONDS)
         )
@@ -85,7 +86,11 @@ class WebhookChannelService:
             state = await SyncStateRepo(ctx.session).get_by_channel_id(channel_id)
             if state is None:
                 raise RecordNotFoundError("Unknown notification channel.")
-            if not channel_token or not state.channel_token or not hmac.compare_digest(channel_token, state.channel_token):
+            if (
+                not channel_token
+                or not state.channel_token
+                or not hmac.compare_digest(channel_token, state.channel_token)
+            ):
                 raise ForbiddenError("Invalid channel token.")
             if resource_id and state.channel_resource_id and resource_id != state.channel_resource_id:
                 raise ForbiddenError("Resource id does not match the channel.")

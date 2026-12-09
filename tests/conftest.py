@@ -25,20 +25,23 @@ import httpx  # noqa: E402
 import pytest  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
-from config import settings  # noqa: E402
 from app.db_layer import SqlContext  # noqa: E402
 from app.lib.crypto import encrypt  # noqa: E402
 from app.lib.datetime_utils import utc_now  # noqa: E402
 from app.lib.migrations import run_migrations  # noqa: E402
 from app.models import GoogleAccount  # noqa: E402
 from app.services.client_factory import set_client_factory  # noqa: E402
+from config import settings  # noqa: E402
 from tests.fake_google import FakeGoogleCalendar  # noqa: E402
 
 
 async def _create_test_database() -> None:
     conn = await asyncpg.connect(
-        host=settings.DB_HOST, port=settings.DB_PORT, user=settings.DB_USER,
-        password=settings.DB_PASSWORD, database="postgres",
+        host=settings.DB_HOST,
+        port=settings.DB_PORT,
+        user=settings.DB_USER,
+        password=settings.DB_PASSWORD,
+        database="postgres",
     )
     try:
         exists = await conn.fetchval("SELECT 1 FROM pg_database WHERE datname = $1", settings.DB_NAME)

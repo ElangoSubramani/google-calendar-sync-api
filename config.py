@@ -4,6 +4,7 @@ Every value comes from environment variables (or a local `.env` file).
 Secrets such as the Google client secret and the token encryption key are
 never hard-coded.
 """
+
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict

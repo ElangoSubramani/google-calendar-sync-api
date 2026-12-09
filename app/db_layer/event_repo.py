@@ -17,14 +17,18 @@ class EventRepo:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def get(self, event_id: uuid.UUID, account_id: uuid.UUID, *, for_update: bool = False) -> CalendarEvent | None:
+    async def get(
+        self, event_id: uuid.UUID, account_id: uuid.UUID, *, for_update: bool = False
+    ) -> CalendarEvent | None:
         query = select(CalendarEvent).where(CalendarEvent.id == event_id, CalendarEvent.account_id == account_id)
         if for_update:
             query = query.with_for_update()
         result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
-    async def get_by_google_id(self, account_id: uuid.UUID, calendar_id: str, google_event_id: str) -> CalendarEvent | None:
+    async def get_by_google_id(
+        self, account_id: uuid.UUID, calendar_id: str, google_event_id: str
+    ) -> CalendarEvent | None:
         result = await self.session.execute(
             select(CalendarEvent).where(
                 CalendarEvent.account_id == account_id,

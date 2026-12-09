@@ -1,8 +1,8 @@
 """Request / response models for the /events API (kept separate from ORM models)."""
+
 import enum
 import uuid
 from datetime import date, datetime
-from typing import Optional
 
 from fastapi import Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -27,16 +27,27 @@ class RecurrenceConfig(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    frequency: Frequency = Field(..., description="How often it repeats: `DAILY`, `WEEKLY` or `MONTHLY`.", examples=["WEEKLY"])
-    interval: int = Field(
-        1, ge=1, le=999, description="Custom repetition interval: every N days/weeks/months (1 = every time).", examples=[2]
+    frequency: Frequency = Field(
+        ..., description="How often it repeats: `DAILY`, `WEEKLY` or `MONTHLY`.", examples=["WEEKLY"]
     )
-    end_date: Optional[date] = Field(
-        None, description="Recurrence end date (inclusive, in the event time zone). Cannot be combined with `count`.",
+    interval: int = Field(
+        1,
+        ge=1,
+        le=999,
+        description="Custom repetition interval: every N days/weeks/months (1 = every time).",
+        examples=[2],
+    )
+    end_date: date | None = Field(
+        None,
+        description="Recurrence end date (inclusive, in the event time zone). Cannot be combined with `count`.",
         examples=["2027-03-31"],
     )
-    count: Optional[int] = Field(
-        None, ge=1, le=1000, description="Fixed number of occurrences. Cannot be combined with `end_date`.", examples=[10]
+    count: int | None = Field(
+        None,
+        ge=1,
+        le=1000,
+        description="Fixed number of occurrences. Cannot be combined with `end_date`.",
+        examples=[10],
     )
 
     @model_validator(mode="after")
@@ -55,15 +66,16 @@ class EventCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(..., min_length=1, max_length=1024, examples=["Sprint planning"])
-    description: Optional[str] = Field(None, max_length=8192, examples=["Plan the next sprint"])
+    description: str | None = Field(None, max_length=8192, examples=["Plan the next sprint"])
     start_time: datetime = Field(
-        ..., description="Start date & time. A naive value is interpreted in `timezone`.",
+        ...,
+        description="Start date & time. A naive value is interpreted in `timezone`.",
         examples=["2026-12-15T10:00:00"],
     )
     end_time: datetime = Field(..., description="End date & time.", examples=["2026-12-15T11:00:00"])
     timezone: str = Field(..., description="IANA time zone.", examples=["Asia/Kolkata"])
-    location: Optional[str] = Field(None, max_length=1024, examples=["Meeting room 1"])
-    recurrence: Optional[RecurrenceConfig] = None
+    location: str | None = Field(None, max_length=1024, examples=["Meeting room 1"])
+    recurrence: RecurrenceConfig | None = None
 
     _tz = field_validator("timezone")(_validate_timezone)
 
@@ -85,13 +97,13 @@ class EventUpdateRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    title: Optional[str] = Field(None, min_length=1, max_length=1024)
-    description: Optional[str] = Field(None, max_length=8192)
-    start_time: Optional[datetime] = None
-    end_time: Optional[datetime] = None
-    timezone: Optional[str] = None
-    location: Optional[str] = Field(None, max_length=1024)
-    recurrence: Optional[RecurrenceConfig] = None
+    title: str | None = Field(None, min_length=1, max_length=1024)
+    description: str | None = Field(None, max_length=8192)
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    timezone: str | None = None
+    location: str | None = Field(None, max_length=1024)
+    recurrence: RecurrenceConfig | None = None
 
     @field_validator("timezone")
     @classmethod
@@ -112,19 +124,19 @@ class EventResponse(BaseModel):
     id: uuid.UUID
     google_event_id: str
     title: str
-    description: Optional[str]
+    description: str | None
     start_time: datetime
     end_time: datetime
     timezone: str
-    location: Optional[str]
+    location: str | None
     is_all_day: bool
-    recurrence: Optional[RecurrenceConfig]
-    recurrence_rules: Optional[list[str]] = Field(None, description="Raw RFC 5545 lines as stored in Google.")
-    recurring_event_id: Optional[str] = Field(None, description="Set for a single modified occurrence of a series.")
+    recurrence: RecurrenceConfig | None
+    recurrence_rules: list[str] | None = Field(None, description="Raw RFC 5545 lines as stored in Google.")
+    recurring_event_id: str | None = Field(None, description="Set for a single modified occurrence of a series.")
     status: str
     source: str
     sync_status: str
-    last_sync_error: Optional[str]
+    last_sync_error: str | None
     is_deleted: bool
     created_at: datetime
     updated_at: datetime
@@ -173,8 +185,8 @@ class EventListQuery(BaseModel):
 
     page: int = Query(1, ge=1)
     per_page: int = Query(20, ge=1, le=100)
-    start_from: Optional[datetime] = Query(None, description="Events ending at/after this instant.")
-    start_to: Optional[datetime] = Query(None, description="Events starting at/before this instant.")
-    search: Optional[str] = Query(None, min_length=1, max_length=256, description="Search in title/description.")
-    recurring: Optional[bool] = Query(None, description="true = only recurring series, false = only single events.")
+    start_from: datetime | None = Query(None, description="Events ending at/after this instant.")
+    start_to: datetime | None = Query(None, description="Events starting at/before this instant.")
+    search: str | None = Query(None, min_length=1, max_length=256, description="Search in title/description.")
+    recurring: bool | None = Query(None, description="true = only recurring series, false = only single events.")
     include_deleted: bool = Query(False, description="Include soft-deleted events.")

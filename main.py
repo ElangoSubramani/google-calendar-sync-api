@@ -7,7 +7,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from config import settings
 from app.apis import API_ROUTERS
 from app.db_layer import engine
 from app.lib.exception_handler import register_exception_handlers
@@ -16,6 +15,7 @@ from app.lib.logging_config import setup_logging
 from app.lib.migrations import run_migrations
 from app.middlewares.logging_middleware import logging_middleware
 from app.services.background_jobs import background_jobs
+from config import settings
 
 setup_logging()
 logger = logging.getLogger(__name__)

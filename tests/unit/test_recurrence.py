@@ -22,11 +22,14 @@ def test_monthly_until_is_converted_to_utc_end_of_local_day():
     assert rule == ["RRULE:FREQ=MONTHLY;UNTIL=20270131T182959Z"]
 
 
-@pytest.mark.parametrize("config", [
-    {"frequency": "DAILY", "interval": 3},
-    {"frequency": "WEEKLY", "interval": 1, "count": 10},
-    {"frequency": "MONTHLY", "interval": 2, "end_date": "2027-06-30"},
-])
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"frequency": "DAILY", "interval": 3},
+        {"frequency": "WEEKLY", "interval": 1, "count": 10},
+        {"frequency": "MONTHLY", "interval": 2, "end_date": "2027-06-30"},
+    ],
+)
 def test_round_trip(config):
     assert parse_rrule(build_rrule(config, "Asia/Kolkata"), "Asia/Kolkata") == config
 
@@ -51,5 +54,7 @@ def test_create_request_validation():
         EventCreateRequest(title="x", start_time="2026-12-15T10:00", end_time="2026-12-15T09:00", timezone="UTC")
     with pytest.raises(ValueError):
         EventCreateRequest(title="x", start_time="2026-12-15T10:00", end_time="2026-12-15T11:00", timezone="Mars/Base")
-    req = EventCreateRequest(title="x", start_time="2026-12-15T10:00", end_time="2026-12-15T11:00", timezone="Asia/Kolkata")
+    req = EventCreateRequest(
+        title="x", start_time="2026-12-15T10:00", end_time="2026-12-15T11:00", timezone="Asia/Kolkata"
+    )
     assert req.start_time.utcoffset().total_seconds() == 5.5 * 3600  # naive time interpreted in the event zone

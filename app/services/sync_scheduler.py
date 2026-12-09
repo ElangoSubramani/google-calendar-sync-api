@@ -4,6 +4,7 @@ Google often sends several notifications for one change. While a sync for an
 account is running, further requests only set a "run again" flag, so we never
 run concurrent syncs and never miss a change.
 """
+
 import asyncio
 import logging
 import uuid
