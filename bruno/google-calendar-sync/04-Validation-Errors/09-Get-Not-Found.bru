@@ -1,0 +1,15 @@
+meta {
+  name: Get unknown event (404)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/events/00000000-0000-0000-0000-000000000000
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 404", function () { expect(res.status).to.equal(404); });
+}

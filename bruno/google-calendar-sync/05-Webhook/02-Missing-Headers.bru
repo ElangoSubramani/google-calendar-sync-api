@@ -1,0 +1,15 @@
+meta {
+  name: Missing Google headers (422)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/webhooks/google-calendar
+  body: none
+  auth: none
+}
+
+tests {
+  test("request without Google headers rejected", function () { expect(res.status).to.equal(422); });
+}

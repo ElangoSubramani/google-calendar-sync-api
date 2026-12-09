@@ -1,0 +1,23 @@
+meta {
+  name: Recurrence end_date + count (422)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  { "title": "Bad", "start_time": "{{start_time}}", "end_time": "{{end_time}}", "timezone": "{{timezone}}", "recurrence": { "frequency": "DAILY", "count": 3, "end_date": "2027-01-31" } }
+}
+
+tests {
+  test("returns 422", function () { expect(res.status).to.equal(422); });
+}

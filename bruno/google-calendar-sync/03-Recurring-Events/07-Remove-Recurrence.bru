@@ -1,0 +1,28 @@
+meta {
+  name: Remove Recurrence (series -> single)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/events/{{custom_series_id}}
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  {
+    "recurrence": null
+  }
+}
+
+tests {
+  test("recurrence removed", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.recurrence).to.equal(null);
+  });
+}

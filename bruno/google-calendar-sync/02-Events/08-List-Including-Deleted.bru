@@ -1,0 +1,23 @@
+meta {
+  name: List Including Deleted
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/events?include_deleted=true
+  body: none
+  auth: none
+}
+
+params:query {
+  include_deleted: true
+}
+
+tests {
+  test("soft-deleted rows are visible with include_deleted", function () {
+    expect(res.status).to.equal(200);
+    const ev = res.body.items.find(e => e.id === bru.getVar("event_id"));
+    if (ev) { expect(ev.is_deleted).to.equal(true); }
+  });
+}

@@ -1,0 +1,40 @@
+meta {
+  name: Monthly report (6 occurrences)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  {
+    "title": "Monthly report (6 occurrences)",
+    "description": "Recurring event created from Bruno",
+    "start_time": "{{start_time}}",
+    "end_time": "{{end_time}}",
+    "timezone": "{{timezone}}",
+    "recurrence": { "frequency": "MONTHLY", "interval": 1, "count": 6 }
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setVar("monthly_series_id", res.body.id);
+  }
+}
+
+tests {
+  test("201 and stored as one RRULE series", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.recurrence_rules[0]).to.match(/^RRULE:/);
+    expect(res.body.sync_status).to.equal("synced");
+  });
+}

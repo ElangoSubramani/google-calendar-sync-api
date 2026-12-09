@@ -1,0 +1,23 @@
+meta {
+  name: Empty PATCH body (422)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/events/00000000-0000-0000-0000-000000000000
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("returns 422", function () { expect(res.status).to.equal(422); });
+}

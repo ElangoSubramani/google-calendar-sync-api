@@ -1,0 +1,22 @@
+meta {
+  name: List Recurring Only
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/events?recurring=true
+  body: none
+  auth: none
+}
+
+params:query {
+  recurring: true
+}
+
+tests {
+  test("only recurring series", function () {
+    expect(res.status).to.equal(200);
+    res.body.items.forEach(e => expect(e.recurrence_rules).to.not.equal(null));
+  });
+}

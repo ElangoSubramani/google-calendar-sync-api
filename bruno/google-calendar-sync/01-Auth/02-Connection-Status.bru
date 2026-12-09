@@ -1,0 +1,22 @@
+meta {
+  name: Connection Status
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/auth/google/status
+  body: none
+  auth: none
+}
+
+tests {
+  test("Google account connected", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.connected).to.equal(true);
+  });
+}
+
+docs {
+  Run after approving access in the browser. Shows the connected account, webhook channel and last sync times.
+}

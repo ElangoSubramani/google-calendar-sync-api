@@ -1,0 +1,15 @@
+meta {
+  name: Delete Entire Series
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/events/{{series_id}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("204 series deleted", function () { expect(res.status).to.equal(204); });
+}

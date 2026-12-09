@@ -1,0 +1,23 @@
+meta {
+  name: Invalid timezone (422)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  { "title": "Bad", "start_time": "{{start_time}}", "end_time": "{{end_time}}", "timezone": "Mars/Olympus" }
+}
+
+tests {
+  test("returns 422", function () { expect(res.status).to.equal(422); });
+}

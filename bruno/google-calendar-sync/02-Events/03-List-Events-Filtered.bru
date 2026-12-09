@@ -1,0 +1,25 @@
+meta {
+  name: List Events (filters)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/events?search=sprint&start_from=2026-12-01T00:00:00Z&start_to=2026-12-31T23:59:59Z&recurring=false&include_deleted=false&page=1&per_page=10
+  body: none
+  auth: none
+}
+
+params:query {
+  search: sprint
+  start_from: 2026-12-01T00:00:00Z
+  start_to: 2026-12-31T23:59:59Z
+  recurring: false
+  include_deleted: false
+  page: 1
+  per_page: 10
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

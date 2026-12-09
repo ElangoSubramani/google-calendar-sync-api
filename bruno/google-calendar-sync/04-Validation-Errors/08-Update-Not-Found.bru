@@ -1,0 +1,23 @@
+meta {
+  name: Update unknown event (404)
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/events/00000000-0000-0000-0000-000000000000
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  { "title": "x" }
+}
+
+tests {
+  test("returns 404", function () { expect(res.status).to.equal(404); });
+}

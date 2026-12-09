@@ -1,0 +1,18 @@
+meta {
+  name: google-calendar-sync
+  type: collection
+}
+
+headers {
+  ngrok-skip-browser-warning: true
+}
+
+docs {
+  # Google Calendar Two-Way Sync API
+
+  1. Select an environment (Local / Docker / Ngrok).
+  2. Connect Google once: open `{{baseUrl}}/auth/google/login` in a BROWSER (OAuth consent cannot run inside Bruno).
+  3. Run the folders in order. `Create` requests store ids in runtime vars (`event_id`, `series_id`, ...)
+     that the following Get / Update / Delete requests use.
+  4. To verify Google -> DB sync: change an event in calendar.google.com, then run `List Events`.
+}

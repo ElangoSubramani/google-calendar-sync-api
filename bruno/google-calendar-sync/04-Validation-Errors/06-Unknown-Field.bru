@@ -1,0 +1,23 @@
+meta {
+  name: Unknown field (422)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  { "title": "Bad", "start_time": "{{start_time}}", "end_time": "{{end_time}}", "timezone": "{{timezone}}", "color": "red" }
+}
+
+tests {
+  test("returns 422", function () { expect(res.status).to.equal(422); });
+}

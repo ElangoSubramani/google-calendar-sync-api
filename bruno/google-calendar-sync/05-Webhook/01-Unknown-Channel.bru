@@ -1,0 +1,22 @@
+meta {
+  name: Unknown channel (404)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/webhooks/google-calendar
+  body: none
+  auth: none
+}
+
+headers {
+  X-Goog-Channel-ID: 00000000-not-a-real-channel
+  X-Goog-Channel-Token: forged
+  X-Goog-Resource-State: exists
+  X-Goog-Message-Number: 2
+}
+
+tests {
+  test("forged notification rejected", function () { expect(res.status).to.equal(404); });
+}

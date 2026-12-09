@@ -1,0 +1,15 @@
+meta {
+  name: Get Deleted Event (404)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/events/{{event_id}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("deleted event is not returned", function () { expect(res.status).to.equal(404); });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Update Event
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/events/{{event_id}}
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  {
+    "title": "Sprint planning (updated)",
+    "start_time": "2026-12-15T14:00:00",
+    "end_time": "2026-12-15T15:30:00",
+    "location": "Meeting room 2"
+  }
+}
+
+tests {
+  test("200 updated and synced", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.title).to.equal("Sprint planning (updated)");
+    expect(res.body.sync_status).to.equal("synced");
+  });
+}

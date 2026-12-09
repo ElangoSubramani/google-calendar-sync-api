@@ -1,0 +1,29 @@
+meta {
+  name: Update Entire Series
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/events/{{series_id}}
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  {
+    "title": "Weekly review (changed series)",
+    "recurrence": { "frequency": "WEEKLY", "interval": 1, "count": 8 }
+  }
+}
+
+tests {
+  test("series updated", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.recurrence_rules[0]).to.equal("RRULE:FREQ=WEEKLY;COUNT=8");
+  });
+}

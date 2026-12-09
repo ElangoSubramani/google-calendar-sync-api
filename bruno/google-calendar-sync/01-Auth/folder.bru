@@ -1,0 +1,13 @@
+meta {
+  name: 01 Auth (Google OAuth 2.0)
+  type: folder
+}
+
+docs {
+  1. Run **Google Login** -> your browser opens the Google consent screen
+     (if it does not open, copy `authorization_url` from the response into a browser).
+  2. Approve access with your Google account. The browser shows `"webhook_enabled": true`.
+  3. Run **Connection Status** -> `connected: true`.
+
+  Google's sign-in page cannot be rendered inside Bruno, so step 2 happens in the browser.
+}

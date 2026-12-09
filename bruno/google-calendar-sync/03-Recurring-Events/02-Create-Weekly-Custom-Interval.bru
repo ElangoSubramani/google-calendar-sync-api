@@ -1,0 +1,40 @@
+meta {
+  name: Bi-weekly review (until end date)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/events
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+}
+
+body:json {
+  {
+    "title": "Bi-weekly review (until end date)",
+    "description": "Recurring event created from Bruno",
+    "start_time": "{{start_time}}",
+    "end_time": "{{end_time}}",
+    "timezone": "{{timezone}}",
+    "recurrence": { "frequency": "WEEKLY", "interval": 2, "end_date": "{{recurrence_end_date}}" }
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body && res.body.id) {
+    bru.setVar("series_id", res.body.id);
+  }
+}
+
+tests {
+  test("201 and stored as one RRULE series", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.recurrence_rules[0]).to.match(/^RRULE:/);
+    expect(res.body.sync_status).to.equal("synced");
+  });
+}

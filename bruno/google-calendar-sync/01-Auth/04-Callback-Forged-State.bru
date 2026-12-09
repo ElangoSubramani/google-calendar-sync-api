@@ -1,0 +1,21 @@
+meta {
+  name: Callback with forged state (expect 400)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/google/callback?code=fake&state=forged.123.bad
+  body: none
+  auth: none
+}
+
+tests {
+  test("rejects a forged OAuth state (CSRF protection)", function () {
+    expect(res.status).to.equal(400);
+  });
+}
+
+docs {
+  Negative test only: proves the signed `state` parameter protects the callback against CSRF.
+}
