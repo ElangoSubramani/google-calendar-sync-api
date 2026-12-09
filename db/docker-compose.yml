@@ -1,0 +1,30 @@
+# Standalone PostgreSQL for the Google Calendar Sync API.
+#   cd db && cp .env.example .env && docker compose up -d
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-17}
+    container_name: gcal-sync-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${POSTGRES_HOST_PORT:-5435}:5432"
+    volumes:
+      - gcal_postgres_data:/var/lib/postgresql/data
+    networks:
+      - gcal-sync-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-calendar_sync}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  gcal_postgres_data:
+
+networks:
+  # Fixed name so the API compose file (../docker-compose.yaml) can join it.
+  gcal-sync-network:
+    name: gcal-sync-network
