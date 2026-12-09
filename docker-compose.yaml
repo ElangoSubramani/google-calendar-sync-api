@@ -1,0 +1,22 @@
+# FastAPI service. Start the database first:  (cd db && docker compose up -d)
+# then:                                        docker compose up --build
+services:
+  api:
+    build: .
+    container_name: gcal-sync-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Inside Docker the API reaches Postgres through the shared network, not localhost.
+      DB_HOST: gcal-sync-postgres
+      DB_PORT: 5432
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks:
+      - gcal-sync-network
+
+networks:
+  gcal-sync-network:
+    external: true
+    name: gcal-sync-network
